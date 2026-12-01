@@ -11,6 +11,7 @@ import jakarta.ai.agent.Outcome;
 import jakarta.ai.agent.Result;
 import jakarta.ai.agent.Trigger;
 import jakarta.ai.agent.WorkflowScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 
 import java.util.List;
@@ -28,7 +29,7 @@ import java.util.stream.Collectors;
  * &#64;Action    run         tool call: compile and run the program            -> RunResult
  * &#64;Decision  usable      no endless program, no accidental compile error
  * &#64;Action    verify      the correct option is the real result             -> Question
- * &#64;Outcome   publish     save it
+ * &#64;Outcome   publish     save it and fire QuestionFused for the ReviewerAgent
  * </pre>
  *
  * Phases run in declaration order, and each one receives the earlier results by type.
@@ -51,6 +52,9 @@ public class FusionAgent {
 
     @Inject
     FusionResults results;
+
+    @Inject
+    Event<QuestionFused> fused;
 
     @Trigger
     void onRequest(FusionRequest request) {
@@ -121,7 +125,8 @@ public class FusionAgent {
     void publish(FusionRequest request, Question question) {
         bank.put(question);
         results.fused(request.id(), question);
-        LOG.info(() -> "[OUTCOME]  " + question.id() + " published");
+        LOG.info(() -> "[OUTCOME]  " + question.id() + " published, handing it to the reviewer");
+        fused.fire(new QuestionFused(question, request.sources()));
     }
 
     private static String describe(List<Question> sources) {
