@@ -12,7 +12,7 @@ deixa folga. Cada etapa tem uma tag no git: se algo travar, `git checkout step-N
 
 1. **Porta 8080 livre.** O seu Payara local (domain) estava usando a 8080. Pare o domínio ou use
    `-Port 8090` em todos os comandos.
-2. **Modelo quente:** `ollama run gemma3:4b "hi"`. A primeira chamada carrega o modelo e demora.
+2. **Modelo quente:** `ollama run gemma3:12b "hi"`. A primeira chamada carrega o modelo e demora.
    Depois disso, na sua RTX 3070 Ti, gerar leva de 2 a 5 s e revisar de 3 a 5 s. No MacBook, meça
    antes.
 3. **Payara Micro no cache:** rode o script uma vez. Ele baixa o 7.2026.11 do Maven Central.
@@ -31,7 +31,7 @@ deixa folga. Cada etapa tem uma tag no git: se algo travar, `git checkout step-N
   answer**: cada alternativa mostra por que está certa ou errada.
 - O problema: escrever questões boas dá trabalho. Vamos pôr agentes para ajudar, sem confiar cegamente
   neles.
-- Cabeçalho: **LLM ollama · gemma3:4b** e **JDK Azul Zulu 21**. Tudo local, sem custo de API.
+- Cabeçalho: **LLM ollama · gemma3:12b** e **JDK Azul Zulu 21**. Tudo local, sem custo de API.
 
 ## 1. Um agente simples — tag `step-1` (5 min)
 
@@ -43,7 +43,7 @@ Abra `QuestionGenerator.java`:
 - `@Outcome publish`: entrega o rascunho para o editor.
 
 Abra `GenerationResource.generate`: `trigger.fire(...)` é **síncrono** no M1, então a resposta HTTP já
-sai com o rascunho. Mostre `microprofile-config.properties`: provider `ollama`, modelo `gemma3:4b`.
+sai com o rascunho. Mostre `microprofile-config.properties`: provider `ollama`, modelo `gemma3:12b`.
 Mostre também `ExamTopics.java`: os objetivos são o texto oficial da Oracle.
 
 **Demo:** **+ New question**, escolha um objetivo (ex.: *Create Java arrays, List, Set, Map, and
@@ -75,7 +75,7 @@ Abra `QuestionReviewer.java` e percorra as fases na ordem:
    explicações destacadas em cada alternativa.
 3. Se o modelo tiver acertado, **marque de propósito uma alternativa errada** e peça a revisão de
    novo: "The marked answer (B) looks wrong", com o botão **Mark A as correct**.
-> No teste, o gerador marcou "Monitor" e a JVM imprimiu "Laptop". O gemma3:4b também escreve código
+> No teste, o gerador marcou "Monitor" e a JVM imprimiu "Laptop". Modelos pequenos como o gemma3:4b também escrevem código
 > que não compila (ex.: `public enum` fora da `Main`); o revisor mostra "Compilation fails (...)".
 
 ## 3. Dois agentes juntos via evento CDI — tag `step-3` (5 min)
@@ -102,7 +102,7 @@ No terminal com a chave já configurada:
   e o modelo. Se a Azul ou a Payara preferirem "uma propriedade só, `payara.agentic.llm.provider`",
   use `-Provider anthropic -Model claude-opus-5-5` (são duas propriedades, porque o modelo padrão do
   Payara para a Anthropic é outro).
-- **Demo:** gere uma questão para o mesmo objetivo e compare com a do gemma3:4b.
+- **Demo:** gere uma questão para o mesmo objetivo e compare com a do gemma3:12b.
 
 ## 5. Passo de instalação e status da especificação (2 min)
 
@@ -119,7 +119,7 @@ No terminal com a chave já configurada:
 
 | Problema | O que fazer |
 |---|---|
-| Ollama lento ou travado | `ollama ps`. Se o modelo não estiver carregado, `ollama run gemma3:4b "hi"` |
+| Ollama lento ou travado | `ollama ps`. Se o modelo não estiver carregado, `ollama run gemma3:12b "hi"` |
 | Modelo devolve JSON quebrado | O resource já tenta 3 vezes; se vier erro, clique de novo |
 | O rascunho veio sem graça | Gere de novo ou troque o objetivo; o ponto da demo é a revisão |
 | Anthropic falha (rede, chave) | Fique no Ollama e mostre só o `microprofile-config.properties` e o comando |

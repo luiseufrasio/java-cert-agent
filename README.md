@@ -35,7 +35,8 @@ questions. You can add new ones in the editor, with the help of two agents:
 ## Requirements
 
 - JDK 21 (the demo was built on Azul Zulu 21) and Maven 3.9.
-- [Ollama](https://ollama.com) with the small model: `ollama pull gemma3:4b`.
+- [Ollama](https://ollama.com) with the model: `ollama pull gemma3:12b`. The smaller `gemma3:4b` also
+  works (`--model gemma3:4b`), but it sometimes repeats an answer in several options.
 - Payara Micro **7.2026.11**. The run script downloads it from Maven Central the first time. Payara
   Micro already contains the Jakarta Agentic AI runtime (`MICRO-INF/runtime/agentic-ai-core.jar`), so
   it needs no install step.
@@ -46,12 +47,12 @@ There are two run scripts that do the same thing: `run.ps1` for Windows PowerShe
 macOS and Linux.
 
 ```powershell
-.\run.ps1                          # build, then run on http://localhost:8080/ with Ollama gemma3:4b
+.\run.ps1                          # build, then run on http://localhost:8080/ with Ollama gemma3:12b
 .\run.ps1 -Port 8090               # if 8080 is taken
 ```
 
 ```bash
-./run.sh                           # build, then run on http://localhost:8080/ with Ollama gemma3:4b
+./run.sh                           # build, then run on http://localhost:8080/ with Ollama gemma3:12b
 ./run.sh --port 8090               # if 8080 is taken
 ```
 
@@ -80,13 +81,13 @@ The `LargeLanguageModel` that the agents inject is chosen by MicroProfile Config
 ```powershell
 $env:ANTHROPIC_API_KEY = '...'     # set it in your own terminal, never in the repo
 .\run.ps1 -NoBuild -Llm claude     # profile "claude": provider anthropic, model claude-opus-5-5
-.\run.ps1 -NoBuild -Model gemma3:12b
+.\run.ps1 -NoBuild -Model gemma3:4b
 ```
 
 ```bash
 export ANTHROPIC_API_KEY=...       # set it in your own terminal, never in the repo
 ./run.sh --no-build --llm claude
-./run.sh --no-build --model gemma3:12b
+./run.sh --no-build --model gemma3:4b
 ```
 
 Without the scripts, add the property before `-jar`: `java -Dmp.config.profile=claude -jar ...`.
@@ -129,7 +130,7 @@ git diff step-2 step-3 -- src/main/java/demo/certagent/agent/QuestionGenerator.j
   MCP support.
 - `@WorkflowScoped` is declared explicitly on the agents because `@Agent` is not a bean-defining
   annotation, so without `beans.xml` the class would not be discovered.
-- Each workflow gets its own LLM conversation. A failed attempt (broken JSON from a small model) is
+- Each workflow gets its own LLM conversation. A failed attempt (broken JSON or repeated options from a small model) is
   retried by the REST resource with a new event, so the retry does not inherit the failed turn.
 - The reviewer uses `javac` and `java -cp . Main` instead of the single-file launcher: on Java 21 the
   launcher runs the first class in the file, and exam programs often declare records or interfaces
