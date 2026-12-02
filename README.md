@@ -28,16 +28,37 @@ A second agent then explains the result and rates the difficulty.
 
 - JDK 21 (the demo was built on Azul Zulu 21) and Maven 3.9.
 - [Ollama](https://ollama.com) with the small model: `ollama pull gemma3:4b`.
-- Payara Micro **7.2026.11**. `run.ps1` downloads it from Maven Central the first time. Payara Micro
-  already contains the Jakarta Agentic AI runtime (`MICRO-INF/runtime/agentic-ai-core.jar`), so it
-  needs no install step.
+- Payara Micro **7.2026.11**. The run script downloads it from Maven Central the first time. Payara
+  Micro already contains the Jakarta Agentic AI runtime (`MICRO-INF/runtime/agentic-ai-core.jar`), so
+  it needs no install step.
 
 ## Run it
+
+There are two run scripts that do the same thing: `run.ps1` for Windows PowerShell and `run.sh` for
+macOS and Linux.
 
 ```powershell
 .\run.ps1                          # build, then run on http://localhost:8080/ with Ollama gemma3:4b
 .\run.ps1 -Port 8090               # if 8080 is taken
 ```
+
+```bash
+./run.sh                           # build, then run on http://localhost:8080/ with Ollama gemma3:4b
+./run.sh --port 8090               # if 8080 is taken
+```
+
+Without either script, these are the commands they run:
+
+```bash
+mvn dependency:get -Dartifact=fish.payara.extras:payara-micro:7.2026.11   # once
+mvn package
+java -jar ~/.m2/repository/fish/payara/extras/payara-micro/7.2026.11/payara-micro-7.2026.11.jar \
+     --deploy target/java-cert-agent.war --contextroot / --port 8080 --nocluster
+```
+
+On a Mac, install the requirements with Homebrew if they are missing:
+`brew install --cask zulu@21`, `brew install maven` and `brew install ollama` (or the Ollama app).
+Check that `java -version` reports 21 before you start.
 
 Open http://localhost:8080/, tick two or three questions and press **Fuse selected**. Watch the
 console: each phase logs a `[TRIGGER]`, `[DECISION]`, `[ACTION]` or `[OUTCOME]` line, and the
@@ -54,7 +75,15 @@ $env:ANTHROPIC_API_KEY = '...'     # set it in your own terminal, never in the r
 .\run.ps1 -NoBuild -Model gemma3:12b
 ```
 
-`-Llm claude` only sets `mp.config.profile=claude`, which activates the `%claude.` keys in the
+```bash
+export ANTHROPIC_API_KEY=...       # set it in your own terminal, never in the repo
+./run.sh --no-build --llm claude
+./run.sh --no-build --model gemma3:12b
+```
+
+Without the scripts, add the property before `-jar`: `java -Dmp.config.profile=claude -jar ...`.
+
+`-Llm claude` (`--llm claude`) only sets `mp.config.profile=claude`, which activates the `%claude.` keys in the
 properties file. Any key can also be overridden on its own with a system property or an environment
 variable such as `PAYARA_AGENTIC_LLM_PROVIDER`. Without an API key, the anthropic provider fails at
 deployment with a clear message.
@@ -70,7 +99,7 @@ The git history has one tag per step of the live demo:
 | `step-3` | A second agent, `ReviewerAgent`, triggered by a CDI event fired from the first agent's `@Outcome`. |
 
 ```powershell
-git checkout step-1; .\run.ps1
+git checkout step-1; .\run.ps1     # on macOS: git checkout step-1 && ./run.sh
 git diff step-1 step-2 -- src/main/java/demo/certagent/agent/FusionAgent.java
 ```
 

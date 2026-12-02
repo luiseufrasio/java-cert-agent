@@ -5,6 +5,11 @@ deixa folga. Cada etapa tem uma tag no git: se algo travar, `git checkout step-N
 
 ## Antes de entrar no ar (30 min antes)
 
+> **No MacBook**, troque os comandos do PowerShell pelos do `run.sh`: `.\run.ps1` → `./run.sh`,
+> `-Port 8090` → `--port 8090`, `-NoBuild -Llm claude` → `--no-build --llm claude` e
+> `$env:ANTHROPIC_API_KEY = '...'` → `export ANTHROPIC_API_KEY=...`. Rode `git checkout` com `&&`
+> no lugar do `;`.
+
 1. **Porta 8080 livre.** O seu Payara local (domain) estava usando a 8080. Pare o domínio ou use
    `-Port 8090` em todos os comandos.
 2. **Modelo quente na GPU:** `ollama run gemma3:4b "hi"`. A primeira chamada carrega o modelo e
