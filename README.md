@@ -2,28 +2,34 @@
 
 A small demo for the webinar *Build AI Agents the JAX-RS Way with Jakarta Agentic AI*.
 
-This app was inspired by [java-cert](https://devchallenges.tech/java-cert), from devchallenges.tech.
+The app is a tiny question bank for Oracle's **Java SE 21 Developer Professional** exam (1Z0-830),
+with the look of the [java-cert](https://devchallenges.tech) study app: an explorer tree on the left,
+grouped by the official exam sections, a blue (default) or dark theme, and the same CodeMirror Java
+editor for the code. It starts with three hand-written
+questions. You can add new ones in the editor, with the help of two agents:
 
-The app starts with seven hand-written Java OCP 21 trick questions. Pick two or three of them, and an
-agent fuses them into a new, harder question that combines all of their traps. The model writes the
-question, but the **answer key comes from compiling and running the code**, never from the model.
-A second agent then explains the result and rates the difficulty.
+- **QuestionGenerator** writes a draft for one of the official exam objectives.
+- **QuestionReviewer** checks the draft before you save it. It **compiles and runs the code** to find
+  out which option is really right (the JVM wins over the model), and writes an explanation for each
+  option for you to edit.
 
 ```
- Browser ── POST /api/fusions ──> JAX-RS resource ── fires FusionRequest (CDI event)
+ Browser ── POST /api/generations ──> JAX-RS ── fires GenerationRequest (CDI event)
                                                              │
-   FusionAgent  @Trigger   onRequest                        ▼
-                @Decision  canFuse     2 or 3 questions, different topics
-                @Action    draft       LLM writes program + options
-                @Action    run         tool call: java Main.java
-                @Decision  usable      no endless program, no accidental compile error
-                @Action    verify      correct option = the real output
-                @Outcome   publish     ── fires QuestionFused (CDI event)
+   QuestionGenerator  @Trigger   onRequest                   ▼
+                      @Action    write      the LLM writes statement, code, options   -> Draft
+                      @Outcome   publish    ── fires ReviewRequest (CDI event)
                                                              │
-   ReviewerAgent @Trigger  onFused                           ▼
-                 @Action   review      LLM explains and rates difficulty
-                 @Decision consistent  the explanation must mention the real result
-                 @Outcome  store
+ Browser ── POST /api/reviews ──────> JAX-RS ── fires ReviewRequest
+                                                             │
+   QuestionReviewer   @Trigger   onRequest                   ▼
+                      @Decision  complete   a statement and 2+ options, or stop        (Result)
+                      @Action    run        tool call: javac + java                    -> RunResult
+                      @Action    match      which option states the real result        -> Evidence
+                      @Action    explain    the LLM judges and explains each option    -> ModelReview
+                      @Outcome   publish    the real result wins over the model        -> Review
+
+ Browser ── POST /api/questions ────> saves the question you reviewed and edited
 ```
 
 ## Requirements
@@ -53,7 +59,7 @@ Without either script, these are the commands they run:
 
 ```bash
 mvn dependency:get -Dartifact=fish.payara.extras:payara-micro:7.2026.11   # once
-mvn package
+mvn clean package
 java -jar ~/.m2/repository/fish/payara/extras/payara-micro/7.2026.11/payara-micro-7.2026.11.jar \
      --deploy target/java-cert-agent.war --contextroot / --port 8080 --nocluster
 ```
@@ -62,9 +68,9 @@ On a Mac, install the requirements with Homebrew if they are missing:
 `brew install --cask zulu@21`, `brew install maven` and `brew install ollama` (or the Ollama app).
 Check that `java -version` reports 21 before you start.
 
-Open http://localhost:8080/, tick two or three questions and press **Fuse selected**. Watch the
-console: each phase logs a `[TRIGGER]`, `[DECISION]`, `[ACTION]` or `[OUTCOME]` line, and the
-`verify` step prints the answer the model *believed* next to the one the JVM produced.
+Open http://localhost:8080/, press **+ New question**, pick an exam objective and press **Generate
+draft**. Watch the console: each phase logs a `[TRIGGER]`, `[DECISION]`, `[ACTION]` or `[OUTCOME]`
+line. Two shortcuts help in a live demo: `/#new` opens the editor and `/?theme=dark` picks the dark theme.
 
 ## Same WAR, another model
 
@@ -85,10 +91,10 @@ export ANTHROPIC_API_KEY=...       # set it in your own terminal, never in the r
 
 Without the scripts, add the property before `-jar`: `java -Dmp.config.profile=claude -jar ...`.
 
-`-Llm claude` (`--llm claude`) only sets `mp.config.profile=claude`, which activates the `%claude.` keys in the
-properties file. Any key can also be overridden on its own with a system property or an environment
-variable such as `PAYARA_AGENTIC_LLM_PROVIDER`. Without an API key, the anthropic provider fails at
-deployment with a clear message.
+`-Llm claude` (`--llm claude`) only sets `mp.config.profile=claude`, which activates the `%claude.`
+keys in the properties file. Any key can also be overridden on its own with a system property or an
+environment variable such as `PAYARA_AGENTIC_LLM_PROVIDER`. Without an API key, the anthropic
+provider fails at deployment with a clear message.
 
 ## The three steps
 
@@ -96,14 +102,25 @@ The git history has one tag per step of the live demo:
 
 | Tag | What it adds |
 |---|---|
-| `step-1` | One agent: `@Trigger`, `@Action` (LLM call), `@Outcome`. It trusts the model's answer key, which is often wrong. |
-| `step-2` | `@Decision` steps and a tool call: the code is compiled and run, and the real result becomes the answer key. |
-| `step-3` | A second agent, `ReviewerAgent`, triggered by a CDI event fired from the first agent's `@Outcome`. |
+| `step-1` | The app and one simple agent, `QuestionGenerator`: `@Trigger`, `@Action` (one LLM call), `@Outcome`. Its draft marks an answer, but nothing checks it. |
+| `step-2` | A second agent, `QuestionReviewer`, behind the editor's **Ask the reviewer agent** button: a `@Decision`, a tool call that compiles and runs the code, and an LLM call that explains each option. |
+| `step-3` | The agents work together: the generator's `@Outcome` fires a `ReviewRequest` CDI event, so every draft arrives already reviewed. |
 
 ```powershell
 git checkout step-1; .\run.ps1     # on macOS: git checkout step-1 && ./run.sh
-git diff step-1 step-2 -- src/main/java/demo/certagent/agent/FusionAgent.java
+git diff step-2 step-3 -- src/main/java/demo/certagent/agent/QuestionGenerator.java
 ```
+
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/questions` | all questions |
+| POST | `/api/questions` | saves a question (400 with the problems if it is incomplete) |
+| GET | `/api/topics` | the official 1Z0-830 sections and objectives |
+| POST | `/api/generations` | `{"objective": "..."}`: a draft, plus its review from step 3 on |
+| POST | `/api/reviews` | a question: the review (422 when the `@Decision` stops it) |
+| GET | `/api/info` | the configured LLM and the JDK, shown in the header |
 
 ## Notes
 
@@ -112,7 +129,15 @@ git diff step-1 step-2 -- src/main/java/demo/certagent/agent/FusionAgent.java
   MCP support.
 - `@WorkflowScoped` is declared explicitly on the agents because `@Agent` is not a bean-defining
   annotation, so without `beans.xml` the class would not be discovered.
-- Each workflow gets its own LLM conversation. A failed attempt (broken JSON, an endless program) is
+- Each workflow gets its own LLM conversation. A failed attempt (broken JSON from a small model) is
   retried by the REST resource with a new event, so the retry does not inherit the failed turn.
-- `JavaRunner` runs model-written code in a separate JVM with a small heap, a 10 s limit and a
-  temporary directory. That is fine for a local demo, not for a shared server.
+- The reviewer uses `javac` and `java -cp . Main` instead of the single-file launcher: on Java 21 the
+  launcher runs the first class in the file, and exam programs often declare records or interfaces
+  before `Main`.
+- `JavaRunner` runs the code in a separate JVM with a small heap, a 10 s limit and a temporary
+  directory. That is fine for a local demo, not for a shared server.
+- The run scripts build with `mvn clean package`, so switching tags never leaves classes of another
+  step in the WAR.
+- The exam objectives in `ExamTopics.java` are Oracle's wording from the 1Z0-830 exam page.
+- The code field is CodeMirror 5, packed in the WAR as a WebJar (`org.webjars.npm:codemirror`), so
+  the page loads nothing from a CDN and the demo runs offline with Ollama.
