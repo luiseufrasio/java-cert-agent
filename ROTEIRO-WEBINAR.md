@@ -34,7 +34,7 @@ Abra `FusionAgent.java`:
 - `@Action draft`: uma linha, `model.query(Prompts.FUSE, ...)`. O `LargeLanguageModel` é injetado.
 - `@Outcome publish`: grava a questão.
 
-Abra também `QuestionResource.fuse`: `trigger.fire(...)` é **síncrono** no M1, então a resposta HTTP
+Abra também `FusionResource.fuse`: `trigger.fire(...)` é **síncrono** no M1, então a resposta HTTP
 já sai com a questão pronta. Mostre `microprofile-config.properties`: provider `ollama`, modelo
 `gemma3:4b`.
 
