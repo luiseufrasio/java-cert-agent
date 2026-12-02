@@ -1,7 +1,11 @@
 package demo.certagent.agent;
 
+import demo.certagent.Question;
+
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
+import jakarta.json.JsonException;
+import jakarta.json.JsonNumber;
 import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonString;
@@ -9,13 +13,10 @@ import jakarta.json.JsonString;
 import java.io.StringReader;
 import java.util.List;
 
-/**
- * What the model proposes: a topic, a program, candidate answers and which one it believes is
- * right ({@code modelAnswer}, -1 if it gave none).
- */
-public record Draft(String topic, String code, List<String> options, int modelAnswer) {
+/** The question the generator agent wrote, before a person reviews and saves it. */
+public record Draft(String title, String statement, String code, List<String> options, int answer) {
 
-    /** Parses the model's reply. Small local models like to wrap JSON in ```json fences. */
+    /** Parses the model's reply. Small local models like to wrap the JSON in ```json fences. */
     public static Draft parse(String reply) {
         int start = reply == null ? -1 : reply.indexOf('{');
         int end = reply == null ? -1 : reply.lastIndexOf('}');
@@ -24,23 +25,29 @@ public record Draft(String topic, String code, List<String> options, int modelAn
         }
         try (JsonReader reader = Json.createReader(new StringReader(reply.substring(start, end + 1)))) {
             JsonObject json = reader.readObject();
-            String code = json.getString("code").replace("\r\n", "\n").strip();
-            if (!code.contains("class Main")) {
-                throw new IllegalArgumentException("the program has no class Main");
+            String statement = json.getString("statement", "").strip();
+            if (statement.isEmpty()) {
+                throw new IllegalArgumentException("the question has no statement");
             }
-            if (!(json.get("options") instanceof JsonArray options) || options.size() < 2) {
+            if (!(json.get("options") instanceof JsonArray array) || array.size() < 2) {
                 throw new IllegalArgumentException("options is not a list of answers");
             }
-            List<String> answers = options.stream()
+            List<String> options = array.stream()
                     .filter(JsonString.class::isInstance)
-                    .map(v -> ((JsonString) v).getString().replaceAll("[<>]", "").strip())
+                    .map(v -> ((JsonString) v).getString().strip())
                     .toList();
-            int modelAnswer = json.containsKey("answer") && json.get("answer") instanceof jakarta.json.JsonNumber n
-                    ? n.intValue() : -1;
-            return new Draft(json.getString("topic", "Fused question"), code, answers,
-                    modelAnswer >= 0 && modelAnswer < answers.size() ? modelAnswer : -1);
-        } catch (jakarta.json.JsonException | ClassCastException | NullPointerException e) {
+            int answer = json.get("answer") instanceof JsonNumber n ? n.intValue() : -1;
+            return new Draft(json.getString("title", "New question").strip(), statement,
+                    json.getString("code", "").replace("\r\n", "\n").strip(), options,
+                    answer >= 0 && answer < options.size() ? answer : -1);
+        } catch (JsonException | ClassCastException e) {
             throw new IllegalArgumentException("the model's JSON is not usable: " + e.getMessage(), e);
         }
+    }
+
+    /** The draft as an unsaved question: no id and no explanations yet. */
+    public Question toQuestion(GenerationRequest request) {
+        return new Question(null, request.section(), request.objective(), title, statement, code,
+                options, answer, List.of(), "agent");
     }
 }

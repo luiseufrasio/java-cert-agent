@@ -1,159 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Java Cert Agent · Jakarta Agentic AI</title>
-<style>
-  :root {
-    --bg: #0f1419; --panel: #172029; --line: #26323d; --text: #e6edf3; --muted: #8b98a5;
-    --accent: #f89820; --ok: #3fb950; --bad: #f85149; --blue: #58a6ff;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  header { padding: 18px 28px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 22px; } h1 span { color: var(--accent); }
-  .sub { color: var(--muted); font-size: 13px; }
-  .chips { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-  .chip { border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; font-size: 13px; color: var(--muted); }
-  .chip b { color: var(--text); font-weight: 600; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px 28px 120px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; position: relative; }
-  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card.fused { border-color: var(--blue); }
-  .card.new { animation: glow 2s ease-out; }
-  @keyframes glow { from { box-shadow: 0 0 0 6px rgba(88,166,255,.5); } to { box-shadow: none; } }
-  .top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .top input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-  .id { font: 600 12px ui-monospace, monospace; color: var(--muted); }
-  .topic { font-weight: 600; flex: 1; }
-  .badge { font-size: 11px; border-radius: 4px; padding: 1px 6px; background: #22303c; color: var(--muted); white-space: nowrap; }
-  .badge.verified { color: var(--ok); } .badge.warn { color: var(--accent); } .badge.from { color: var(--blue); }
-  pre { margin: 0 0 10px; background: #0b0f13; border-radius: 6px; padding: 10px; overflow-x: auto; font: 12.5px/1.45 ui-monospace, Consolas, monospace; }
-  .opt { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 6px 10px; border-radius: 6px; cursor: pointer;
-         background: transparent; color: var(--text); border: 1px solid var(--line); font: 13px ui-monospace, monospace; white-space: pre-wrap; }
-  .opt:hover { border-color: var(--muted); }
-  .opt.right { border-color: var(--ok); background: rgba(63,185,80,.12); }
-  .opt.wrong { border-color: var(--bad); background: rgba(248,81,73,.12); }
-  .why { display: none; margin-top: 8px; font-size: 13.5px; color: #c9d1d9; } .why.show { display: block; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: rgba(15,20,25,.96); border-top: 1px solid var(--line);
-         padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
-  .bar button { background: var(--accent); color: #111; border: 0; border-radius: 8px; padding: 10px 22px; font-weight: 700; font-size: 15px; cursor: pointer; }
-  .bar button:disabled { opacity: .4; cursor: default; }
-  #status { color: var(--muted); }
-  #status.err { color: var(--bad); }
-  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-top-color: var(--accent);
-          border-radius: 50%; animation: s 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
-  @keyframes s { to { transform: rotate(360deg); } }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java Cert Agent · Jakarta Agentic AI</title>
+    <link rel="icon" href="img/java-mug.svg">
+    <!-- CodeMirror 5, the Java editor of the java-cert app, from a WebJar inside the WAR (no CDN). -->
+    <link rel="stylesheet" href="webjars/codemirror/5.65.18/lib/codemirror.css">
+    <link rel="stylesheet" href="webjars/codemirror/5.65.18/theme/dracula.css">
+    <link rel="stylesheet" href="webjars/codemirror/5.65.18/theme/idea.css">
+    <script src="webjars/codemirror/5.65.18/lib/codemirror.js"></script>
+    <script src="webjars/codemirror/5.65.18/mode/clike/clike.js"></script>
+    <script src="webjars/codemirror/5.65.18/addon/mode/overlay.js"></script>
+    <script src="webjars/codemirror/5.65.18/addon/edit/matchbrackets.js"></script>
+    <script src="webjars/codemirror/5.65.18/addon/edit/closebrackets.js"></script>
+    <script src="webjars/codemirror/5.65.18/addon/display/placeholder.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        try {
+            const asked = new URLSearchParams(location.search).get('theme');
+            document.documentElement.setAttribute('data-theme', asked || localStorage.getItem('agent-theme') || 'blue');
+        }
+        catch (e) { document.documentElement.setAttribute('data-theme', 'blue'); }
+    </script>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Trap <span>Fusion</span></h1>
-    <div class="sub">Pick 2 or 3 questions. A Jakarta Agentic AI agent fuses them into a harder one, runs the code to find the real answer, and a second agent reviews it.</div>
-  </div>
-  <div class="chips">
-    <span class="chip">LLM <b id="llm">…</b></span>
-    <span class="chip">JDK <b id="jdk">…</b></span>
-  </div>
-</header>
-<main><div class="grid" id="grid"></div></main>
-<div class="bar">
-  <button id="fuse" disabled>Fuse selected</button>
-  <span id="status">Select 2 or 3 questions.</span>
-</div>
-<script>
-const selected = new Set();
-let newest = null;
-let busy = false;
+<div class="app-layout">
 
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Toggle explorer">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+            </button>
+            <span class="sidebar-title">Explorer · 1Z0-830</span>
+        </div>
+        <button type="button" class="btn btn-agent sidebar-new" id="new-question">+ New question</button>
+        <nav class="sidebar-tree" id="tree"></nav>
+    </aside>
 
-async function load() {
-  const [info, questions] = await Promise.all([
-    fetch('api/info').then(r => r.json()),
-    fetch('api/questions').then(r => r.json())
-  ]);
-  document.getElementById('llm').textContent = info.provider + ' · ' + info.model;
-  document.getElementById('jdk').textContent = info.java;
-  render(questions);
-}
+    <div class="app-main">
+        <header class="header">
+            <div class="header-row">
+                <div>
+                    <h1>Java Cert Agent</h1>
+                    <div class="subtitle">Java SE 21 Developer Professional (1Z0-830) · Jakarta Agentic AI on Payara Micro</div>
+                </div>
+                <div class="header-actions">
+                    <span class="chip">LLM <b id="llm">…</b></span>
+                    <span class="chip">JDK <b id="jdk">…</b></span>
+                    <button type="button" class="theme-toggle" id="theme-toggle" title="Blue / dark theme"
+                            aria-label="Switch between the dark and the blue theme"><span class="theme-toggle-thumb"></span></button>
+                </div>
+            </div>
+        </header>
 
-function render(questions) {
-  const grid = document.getElementById('grid');
-  grid.innerHTML = '';
-  // Fused questions first, newest on top.
-  const ordered = [...questions.filter(q => q.fusedFrom.length).reverse(), ...questions.filter(q => !q.fusedFrom.length)];
-  for (const q of ordered) grid.appendChild(card(q));
-}
+        <main class="container">
 
-function card(q) {
-  const el = document.createElement('div');
-  el.className = 'card' + (q.fusedFrom.length ? ' fused' : '') + (q.id === newest ? ' new' : '') + (selected.has(q.id) ? ' selected' : '');
-  el.innerHTML = `
-    <div class="top">
-      <input type="checkbox" ${selected.has(q.id) ? 'checked' : ''} title="Select for fusion">
-      <span class="id">${esc(q.id)}</span>
-      <span class="topic">${esc(q.topic)}</span>
-      ${q.fusedFrom.length ? `<span class="badge from">from ${q.fusedFrom.map(esc).join(' + ')}</span>` : ''}
-      ${q.difficulty && q.difficulty !== 'basic' ? `<span class="badge">${esc(q.difficulty)}</span>` : ''}
+            <!-- One question, quiz style -->
+            <section id="question-view" class="hidden">
+                <nav class="breadcrumb"><span id="q-section"></span><span class="sep">/</span><span class="current" id="q-title"></span></nav>
+                <article class="card">
+                    <div class="meta" id="q-meta"></div>
+                    <div class="objective" id="q-objective"></div>
+                    <p class="statement" id="q-statement"></p>
+                    <pre class="code" id="q-code"></pre>
+                    <ol class="quiz-options" id="q-options"></ol>
+                    <div class="actions">
+                        <button type="button" class="btn btn-primary" id="reveal">Reveal answer</button>
+                        <button type="button" class="btn" id="reset">Try again</button>
+                    </div>
+                </article>
+            </section>
+
+            <!-- New question: generator agent + editor + reviewer agent -->
+            <section id="editor-view" class="hidden">
+                <nav class="breadcrumb"><span>New question</span></nav>
+
+                <article class="card">
+                    <h2>Ask the generator agent</h2>
+                    <p class="hint">Pick an official exam objective. The agent writes a draft into the form below, for you to check and edit.</p>
+                    <div class="generator-row">
+                        <select id="gen-objective"></select>
+                        <button type="button" class="btn btn-agent" id="generate"><span class="spinner"></span><span class="label">Generate draft</span></button>
+                    </div>
+                    <div class="message" id="gen-message"></div>
+                </article>
+
+                <article class="card">
+                    <h2>Question</h2>
+                    <p class="hint">Write it yourself or start from the agent's draft. Mark the correct option with the radio button.</p>
+
+                    <label class="field"><span>Exam objective</span><select id="f-objective"></select></label>
+                    <label class="field"><span>Title</span><input type="text" id="f-title" maxlength="80" placeholder="e.g. Text blocks and String.strip"></label>
+                    <label class="field"><span>Statement</span><textarea id="f-statement" rows="3" placeholder="Set the scene and ask the question. Use `backticks` for code."></textarea></label>
+                    <div class="field"><span>Code (optional)</span><textarea id="f-code" class="mono" rows="8" spellcheck="false" placeholder="public class Main {&#10;    public static void main(String[] args) {&#10;    }&#10;}"></textarea></div>
+
+                    <h3>Options and explanations</h3>
+                    <div id="f-options"></div>
+                    <button type="button" class="btn btn-small" id="add-option">+ Option</button>
+
+                    <div id="review" class="review hidden">
+                        <div class="review-verdict" id="review-verdict"></div>
+                        <div class="review-evidence" id="review-evidence"></div>
+                        <div class="review-feedback" id="review-feedback"></div>
+                        <div class="review-note">The reviewer agent wrote an explanation for each option (highlighted). Read and edit them before saving.</div>
+                        <div class="actions hidden" id="review-fix">
+                            <button type="button" class="btn btn-small" id="apply-suggestion"></button>
+                        </div>
+                    </div>
+
+                    <div class="actions">
+                        <button type="button" class="btn btn-agent" id="review-btn"><span class="spinner"></span><span class="label">Ask the reviewer agent</span></button>
+                        <button type="button" class="btn btn-primary" id="save">Save question</button>
+                        <button type="button" class="btn" id="cancel">Cancel</button>
+                    </div>
+                    <div class="message" id="editor-message"></div>
+                </article>
+            </section>
+        </main>
     </div>
-    <pre>${esc(q.code)}</pre>
-    ${q.options.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
-    <div class="why">${!q.fusedFrom.length ? '' : q.verified
-        ? '<span class="badge verified">✔ answer key from really running the code</span><br>'
-        : '<span class="badge warn">⚠ answer key written by the model, not verified</span><br>'}${esc(q.explanation)}</div>`;
-  el.querySelector('input').onchange = e => {
-    if (e.target.checked) selected.add(q.id); else selected.delete(q.id);
-    el.classList.toggle('selected', e.target.checked);
-    updateBar();
-  };
-  el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
-    const i = Number(b.dataset.i);
-    b.classList.add(i === q.answer ? 'right' : 'wrong');
-    el.querySelectorAll('.opt')[q.answer].classList.add('right');
-    el.querySelector('.why').classList.add('show');
-  });
-  return el;
-}
-
-function updateBar(msg, isError) {
-  const n = selected.size;
-  document.getElementById('fuse').disabled = busy || n === 0;   // the agent's @Decision checks the rest
-  const status = document.getElementById('status');
-  status.className = isError ? 'err' : '';
-  status.innerHTML = msg || (n === 0 ? 'Select 2 or 3 questions.' : n + ' selected: ' + [...selected].join(' + '));
-}
-
-document.getElementById('fuse').onclick = async () => {
-  const ids = [...selected];
-  busy = true;
-  const started = Date.now();
-  const tick = setInterval(() => updateBar('<span class="spin"></span>Agents at work on ' + ids.join(' + ')
-      + '… ' + Math.round((Date.now() - started) / 1000) + 's (watch the server log)'), 500);
-  try {
-    const response = await fetch('api/fusions', {
-      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ids})
-    });
-    const body = await response.json();
-    clearInterval(tick);
-    busy = false;
-    if (!response.ok) { updateBar(body.error, true); return; }
-    newest = body.id;
-    selected.clear();
-    render(await fetch('api/questions').then(r => r.json()));
-    updateBar('New question ' + body.id + ' in ' + Math.round((Date.now() - started) / 1000) + 's. Try to answer it!');
-    window.scrollTo({top: 0, behavior: 'smooth'});
-  } catch (e) {
-    clearInterval(tick);
-    busy = false;
-    updateBar('Request failed: ' + e, true);
-  }
-};
-
-load();
-</script>
+</div>
+<script src="js/app.js"></script>
 </body>
 </html>

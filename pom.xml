@@ -39,6 +39,14 @@
             <version>1.0.0-M1</version>
             <scope>provided</scope>
         </dependency>
+        <!-- CodeMirror 5, the Java editor of the java-cert app, packed in the WAR (served from
+             /webjars/codemirror/...), so the page needs no CDN and the demo works offline. -->
+        <dependency>
+            <groupId>org.webjars.npm</groupId>
+            <artifactId>codemirror</artifactId>
+            <version>5.65.18</version>
+            <scope>runtime</scope>
+        </dependency>
     </dependencies>
 
     <build>

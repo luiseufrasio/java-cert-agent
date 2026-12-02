@@ -29,7 +29,7 @@ if [ ! -f "$MICRO" ]; then
 fi
 
 if [ "$BUILD" = 1 ]; then
-    mvn -q package
+    mvn -q clean package
 fi
 
 props=()

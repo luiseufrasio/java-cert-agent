@@ -31,7 +31,7 @@ if (-not $micro) {
 }
 
 if (-not $NoBuild) {
-    mvn -q package
+    mvn -q clean package
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }
 
