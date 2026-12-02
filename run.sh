@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds Java Cert Agent and runs it on Payara Micro (the macOS / Linux twin of run.ps1).
 #
-#   ./run.sh                            Ollama gemma3:4b, from microprofile-config.properties
+#   ./run.sh                            Ollama gemma3:12b, from microprofile-config.properties
 #   ./run.sh --no-build --llm claude    same WAR on Claude Opus; needs ANTHROPIC_API_KEY
-#   ./run.sh --no-build --model gemma3:12b
+#   ./run.sh --no-build --model gemma3:4b
 #   ./run.sh --port 8090                if 8080 is taken
 set -euo pipefail
 cd "$(dirname "$0")"

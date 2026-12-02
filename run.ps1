@@ -3,12 +3,12 @@
   Builds Java Cert Agent and runs it on Payara Micro.
 
 .EXAMPLE
-  .\run.ps1                       # Ollama gemma3:4b, from microprofile-config.properties
+  .\run.ps1                       # Ollama gemma3:12b, from microprofile-config.properties
 .EXAMPLE
   .\run.ps1 -NoBuild -Llm claude
                                   # same WAR on Claude Opus; needs $env:ANTHROPIC_API_KEY
 .EXAMPLE
-  .\run.ps1 -NoBuild -Model gemma3:12b
+  .\run.ps1 -NoBuild -Model gemma3:4b
                                   # any single MicroProfile Config key can be overridden
 #>
 param(

@@ -12,6 +12,7 @@ import jakarta.json.JsonString;
 
 import java.io.StringReader;
 import java.util.List;
+import java.util.Locale;
 
 /** The question the generator agent wrote, before a person reviews and saves it. */
 public record Draft(String title, String statement, String code, List<String> options, int answer) {
@@ -36,6 +37,11 @@ public record Draft(String title, String statement, String code, List<String> op
                     .filter(JsonString.class::isInstance)
                     .map(v -> ((JsonString) v).getString().strip())
                     .toList();
+            // Small models sometimes repeat an answer; the resource retries with a fresh workflow.
+            if (options.stream().map(o -> o.replaceAll("\\s+", " ").toLowerCase(Locale.ROOT)).distinct().count()
+                    < options.size()) {
+                throw new IllegalArgumentException("the options are not all different");
+            }
             int answer = json.get("answer") instanceof JsonNumber n ? n.intValue() : -1;
             return new Draft(json.getString("title", "New question").strip(), statement,
                     json.getString("code", "").replace("\r\n", "\n").strip(), options,
