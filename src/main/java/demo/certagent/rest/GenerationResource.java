@@ -4,6 +4,7 @@ import demo.certagent.ExamTopics;
 import demo.certagent.Question;
 import demo.certagent.agent.AgentResults;
 import demo.certagent.agent.GenerationRequest;
+import demo.certagent.agent.Review;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.enterprise.event.Event;
@@ -22,7 +23,10 @@ import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** {@code POST /api/generations}: asks the generator agent for a new question on one exam objective. */
+/**
+ * {@code POST /api/generations}: asks the generator agent for a new question on one exam objective. The
+ * answer has the draft and, when the reviewer agent ran too, its review.
+ */
 @Path("generations")
 @RequestScoped
 @Produces(MediaType.APPLICATION_JSON)
@@ -68,6 +72,7 @@ public class GenerationResource {
             if (question.isPresent()) {
                 Map<String, Object> response = new HashMap<>();
                 response.put("question", question.get());
+                results.take(id, Review.class).ifPresent(review -> response.put("review", review));
                 return Response.ok(response).build();
             }
         }
