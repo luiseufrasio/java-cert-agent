@@ -2,6 +2,8 @@
 
 A small demo for the webinar *Build AI Agents the JAX-RS Way with Jakarta Agentic AI*.
 
+This app was inspired by [java-cert](https://devchallenges.tech/java-cert), from devchallenges.tech.
+
 The app is a tiny question bank for Oracle's **Java SE 21 Developer Professional** exam (1Z0-830),
 with the look of the [java-cert](https://devchallenges.tech) study app: an explorer tree on the left,
 grouped by the official exam sections, a blue (default) or dark theme, and the same CodeMirror Java
