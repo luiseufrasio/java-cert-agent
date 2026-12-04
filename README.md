@@ -2,6 +2,8 @@
 
 A small demo for the webinar *Build AI Agents the JAX-RS Way with Jakarta Agentic AI*.
 
+This app was inspired by [java-cert](https://devchallenges.tech/java-cert), from devchallenges.tech.
+
 The app starts with seven hand-written Java OCP 21 trick questions. Pick two or three of them, and an
 agent fuses them into a new, harder question that combines all of their traps. The model writes the
 question, but the **answer key comes from compiling and running the code**, never from the model.
